@@ -1,6 +1,6 @@
 import type { Command } from '../lib/types'
 
-// Shows a command's life: pending -> sent -> done / failed
+// Shows a command's life: pending -> sent -> done / failed, as a 3-step track
 const STEPS = ['pending', 'sent', 'done'] as const
 
 export function CommandProgress({ cmd }: { cmd: Command | undefined }) {
@@ -8,33 +8,30 @@ export function CommandProgress({ cmd }: { cmd: Command | undefined }) {
   const failed = cmd.status === 'failed'
   const idx = failed ? 2 : STEPS.indexOf(cmd.status as (typeof STEPS)[number])
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1 text-xs" aria-live="polite">
-      {STEPS.map((s, i) => {
-        const isLast = i === 2
-        const label = isLast && failed ? 'failed' : s
-        const reached = i <= idx
-        const color = !reached ? 'bg-slate-800 text-slate-500' : isLast && failed ? 'bg-red-800 text-red-100' : isLast ? 'bg-green-800 text-green-100' : 'bg-sky-900 text-sky-200'
-        return (
-          <span key={s} className="flex items-center gap-1">
-            <span className={`rounded px-2 py-0.5 font-semibold ${color}`}>
-              {label}
-              {isLast && reached && (failed ? ' ✗' : ' ✓')}
-            </span>
-            {i < 2 && <span className="text-slate-600">→</span>}
-          </span>
-        )
-      })}
-      {cmd.result && <span className="ml-1 font-mono text-slate-400">{cmd.result}</span>}
+    <div className="mt-2" aria-live="polite">
+      <div className="flex gap-1">
+        {STEPS.map((s, i) => {
+          const reached = i <= idx
+          const color = !reached ? 'bg-ink-700' : i === 2 && failed ? 'bg-crash' : i === 2 ? 'bg-ok' : 'bg-bb'
+          return <span key={s} className={`h-1 flex-1 rounded-full transition-colors ${color}`} />
+        })}
+      </div>
+      <div className="mt-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-ink-400">
+        <span className={failed ? 'text-crash' : cmd.status === 'done' ? 'text-ok' : ''}>
+          {failed ? 'failed ✗' : cmd.status === 'done' ? 'done ✓' : `${cmd.status}…`}
+        </span>
+        {cmd.result && <span className="normal-case">{cmd.result}</span>}
+      </div>
     </div>
   )
 }
 
 export function StatusPill({ status }: { status: Command['status'] }) {
   const cls = {
-    pending: 'bg-slate-700 text-slate-200',
-    sent: 'bg-sky-900 text-sky-200',
-    done: 'bg-green-900 text-green-200',
-    failed: 'bg-red-900 text-red-200',
+    pending: 'border-ink-500 text-ink-300',
+    sent: 'border-bb/60 text-bb',
+    done: 'border-ok/50 text-ok',
+    failed: 'border-crash/60 text-crash',
   }[status]
-  return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${cls}`}>{status}</span>
+  return <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${cls}`}>{status}</span>
 }

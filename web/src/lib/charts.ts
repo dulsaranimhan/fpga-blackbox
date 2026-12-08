@@ -15,20 +15,26 @@ import 'chartjs-adapter-date-fns'
 // Register only what we use (smaller bundle). No CDN: everything is bundled.
 ChartJS.register(LinearScale, TimeScale, PointElement, LineElement, Filler, Tooltip, Legend, Decimation, annotationPlugin)
 
-ChartJS.defaults.color = '#94a3b8'
-ChartJS.defaults.borderColor = 'rgba(148,163,184,0.15)'
-ChartJS.defaults.font.family = 'ui-sans-serif, system-ui, sans-serif'
+ChartJS.defaults.color = '#7d838d'
+ChartJS.defaults.borderColor = 'rgba(125,131,141,0.12)'
+ChartJS.defaults.font.family = '"JetBrains Mono Variable", ui-monospace, monospace'
+ChartJS.defaults.font.size = 10
+ChartJS.defaults.plugins.legend.labels.usePointStyle = true
+ChartJS.defaults.plugins.tooltip.backgroundColor = 'rgba(13,15,18,0.95)'
+ChartJS.defaults.plugins.tooltip.borderColor = '#2e333b'
+ChartJS.defaults.plugins.tooltip.borderWidth = 1
+ChartJS.defaults.plugins.tooltip.padding = 10
 ChartJS.defaults.animation = false
 ChartJS.defaults.maintainAspectRatio = false
 
 export const COLORS = {
-  force: '#e2e8f0',
-  max: '#f97316',
-  ax: '#ef4444',
-  ay: '#22c55e',
-  az: '#3b82f6',
-  warn: '#f59e0b',
-  acc: '#dc2626',
+  force: '#ff6b1a',
+  max: '#ecebe7',
+  ax: '#ff5c7a',
+  ay: '#3ddc97',
+  az: '#38bdf8',
+  warn: '#ffb020',
+  acc: '#ff3b3b',
 }
 
 export function thresholdLines(warn?: number, acc?: number) {
@@ -43,7 +49,7 @@ export function thresholdLines(warn?: number, acc?: number) {
       display: true,
       content: label,
       position: 'start' as const,
-      backgroundColor: 'rgba(2,6,23,0.8)',
+      backgroundColor: 'rgba(7,8,10,0.85)',
       color,
       font: { size: 10 },
       padding: 2,
@@ -53,4 +59,14 @@ export function thresholdLines(warn?: number, acc?: number) {
   if (warn != null) out.warn = line(warn, COLORS.warn, `warning ${(warn / 100).toFixed(2)} g`)
   if (acc != null) out.acc = line(acc, COLORS.acc, `accident ${(acc / 100).toFixed(2)} g`)
   return out
+}
+
+// Orange glow under a line (Chart.js scriptable background)
+export function orangeFill(ctx: { chart: { ctx: CanvasRenderingContext2D; chartArea?: { top: number; bottom: number } } }) {
+  const area = ctx.chart.chartArea
+  if (!area) return 'rgba(255,107,26,0.1)'
+  const g = ctx.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom)
+  g.addColorStop(0, 'rgba(255,107,26,0.35)')
+  g.addColorStop(1, 'rgba(255,107,26,0)')
+  return g
 }

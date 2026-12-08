@@ -9,6 +9,7 @@ import { COLORS } from '../lib/charts'
 import { download, excelDate, toCsv } from '../lib/csv'
 import { Button, Card, Empty, ErrorBox, Spinner, Stat } from '../components/ui'
 import { CommandButton } from '../components/CommandButton'
+import { Icon } from '../components/Icon'
 
 export default function EventDetail() {
   const { id } = useParams()
@@ -70,7 +71,7 @@ export default function EventDetail() {
     })
     return {
       datasets: [
-        line('force', samples.force, COLORS.force, 2),
+        line('force', samples.force, COLORS.force, 2.2),
         line('ax', samples.ax, COLORS.ax),
         line('ay', samples.ay, COLORS.ay),
         line('az', samples.az, COLORS.az),
@@ -87,7 +88,7 @@ export default function EventDetail() {
         y: { title: { display: true, text: 'g' } },
       },
       plugins: {
-        legend: { labels: { boxWidth: 12 } },
+        legend: { position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8 } },
         tooltip: {
           callbacks: {
             title: (items) => `t = ${(items[0]?.parsed.x ?? 0).toFixed(3)} s`,
@@ -96,7 +97,7 @@ export default function EventDetail() {
         },
         annotation: {
           annotations: {
-            pre: { type: 'box', xMax: 0, backgroundColor: 'rgba(148,163,184,0.06)', borderWidth: 0 },
+            pre: { type: 'box', xMax: 0, backgroundColor: 'rgba(125,131,141,0.07)', borderWidth: 0, label: { display: true, content: 'BEFORE', position: { x: 'start', y: 'start' }, color: '#4a505a', font: { size: 10 } } },
             crash: {
               type: 'line',
               xMin: 0,
@@ -146,29 +147,37 @@ export default function EventDetail() {
 
   return (
     <div className="space-y-4">
-      <Link to="/events" className="text-sm text-slate-400 hover:text-white">← All events</Link>
-      <Card
-        title={<span className={type.text}>{type.icon} {type.label}</span>}
-        right={<span className="text-sm text-slate-400">{dateTime(ev.ts)}</span>}
-      >
+      <Link to="/events" className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-ink-400 hover:text-bb"><Icon name="back" className="h-4 w-4" />All events</Link>
+      <section className="panel rise relative overflow-hidden p-5">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full blur-3xl" style={{ background: type.hex, opacity: 0.15 }} />
+        <div className="relative mb-5 flex flex-wrap items-center gap-4">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl" style={{ background: `${type.hex}22`, color: type.hex }}>
+            <Icon name={type.icon} className="h-7 w-7" />
+          </span>
+          <div className="flex-1">
+            <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-500">Event #{ev.id} · FPGA slot {ev.fpga_event_id}</div>
+            <h1 className={`text-3xl font-bold tracking-tight ${type.text}`}>{type.label}</h1>
+          </div>
+          <div className="font-mono text-sm text-ink-300">{dateTime(ev.ts)}</div>
+        </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="Peak" value={g(ev.peak_g100)} unit="g" />
+          <Stat label="Peak" value={g(ev.peak_g100)} unit="g" accent={type.hex} />
           <Stat label="Delta-V" value={(ev.delta_v_cms / 100).toFixed(2)} unit="m/s" />
           <Stat label="Duration" value={ev.duration_ms} unit="ms" />
           <Stat label="Samples" value={`${ev.pre_samples}+${ev.post_samples}`} unit={`@ ${ev.sample_hz} Hz`} />
         </div>
-        <div className="mt-2 text-xs text-slate-400">
-          FPGA event #{ev.fpga_event_id} · pre window {(ev.pre_samples / ev.sample_hz).toFixed(2)} s · post window {(ev.post_samples / ev.sample_hz).toFixed(2)} s
+        <div className="relative mt-3 font-mono text-[11px] text-ink-400">
+          pre window {(ev.pre_samples / ev.sample_hz).toFixed(2)} s · post window {(ev.post_samples / ev.sample_hz).toFixed(2)} s
         </div>
-      </Card>
+      </section>
 
       <Card
         title="Crash waveform"
         right={
           samples && (
             <div className="flex gap-2">
-              <Button onClick={() => setZoom((z) => !z)}>{zoom ? 'Full window' : 'Zoom ±0.5 s'}</Button>
-              <Button onClick={exportCsv}>CSV</Button>
+              <Button onClick={() => setZoom((z) => !z)}><Icon name="zoom" className="h-4 w-4" />{zoom ? 'Full' : '±0.5 s'}</Button>
+              <Button onClick={exportCsv}><Icon name="download" className="h-4 w-4" />CSV</Button>
             </div>
           )
         }
@@ -186,20 +195,20 @@ export default function EventDetail() {
             rows={4}
             maxLength={2000}
             placeholder="What happened? (e.g. toy car hit the book stack)"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-sm outline-none focus:border-sky-500"
+            className="w-full rounded-xl border border-ink-600 bg-ink-950 p-3 text-sm outline-none focus:border-bb focus:ring-2 focus:ring-bb/25"
           />
           <div className="mt-2 flex items-center gap-3">
             <Button onClick={() => save({ notes })} disabled={saving || notes === (ev.notes ?? '')}>Save notes</Button>
-            {savedMsg && <span className="text-xs text-slate-400">{savedMsg}</span>}
+            {savedMsg && <span className="text-xs text-ink-400">{savedMsg}</span>}
           </div>
         </Card>
         <Card title="Actions">
           <div className="flex flex-col gap-3">
             <Button tone={ev.acknowledged ? 'default' : 'primary'} onClick={() => save({ acknowledged: !ev.acknowledged })} disabled={saving}>
-              {ev.acknowledged ? 'Acknowledged ✓ (undo)' : 'Acknowledge'}
+              <Icon name="check" className="h-4 w-4" />{ev.acknowledged ? 'Acknowledged (undo)' : 'Acknowledge'}
             </Button>
-            <CommandButton type="dump" payload={{ fpga_event_id: ev.fpga_event_id }} label="Request dump again" />
-            <p className="text-xs text-slate-400">The FPGA keeps the last 8 events; older ones cannot be dumped again.</p>
+            <CommandButton type="dump" payload={{ fpga_event_id: ev.fpga_event_id }} label="Request dump again" icon="download" />
+            <p className="text-xs text-ink-400">The FPGA keeps the last 8 events; older ones cannot be dumped again.</p>
           </div>
         </Card>
       </div>

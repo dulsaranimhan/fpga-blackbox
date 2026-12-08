@@ -4,11 +4,13 @@ import type { CommandType } from '../lib/types'
 import { errorText } from '../lib/format'
 import { Button } from './ui'
 import { CommandProgress } from './CommandStatus'
+import { Icon } from './Icon'
 
 // A button that queues a command and then shows its progress live.
 export function CommandButton({
-  type, payload, label, tone = 'default', className = '',
+  type, payload, label, tone = 'default', className = '', icon,
 }: {
+  icon?: string
   type: CommandType
   payload?: Record<string, unknown>
   label: string
@@ -37,10 +39,11 @@ export function CommandButton({
   return (
     <div className={className}>
       <Button tone={tone} onClick={click} disabled={busy || inFlight || !device} className="w-full">
+        {icon && <Icon name={icon} className="h-4 w-4" />}
         {busy ? 'Sending…' : label}
       </Button>
       <CommandProgress cmd={cmd} />
-      {err && <div className="mt-1 text-xs text-red-400">{err}</div>}
+      {err && <div className="mt-1 text-xs text-crash font-mono">{err}</div>}
     </div>
   )
 }

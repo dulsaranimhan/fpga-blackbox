@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useDevice } from '../lib/device'
 import type { BlackBoxEvent, EventType } from '../lib/types'
 import { EVENT_TYPE, dateTime, errorText, g } from '../lib/format'
-import { Card, Empty, ErrorBox, Spinner } from '../components/ui'
+import { Card, Chip, Empty, ErrorBox, Spinner, inputCls } from '../components/ui'
+import { Icon } from '../components/Icon'
 
 const TYPES: EventType[] = ['A', 'W', 'R', 'F']
 
 export default function Events() {
   const { device } = useDevice()
+  // depend on the id only: the device row changes every second (last_seen)
+  const deviceId = device?.id
   const navigate = useNavigate()
   const [events, setEvents] = useState<BlackBoxEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -18,8 +21,8 @@ export default function Events() {
   const [to, setTo] = useState('')
 
   useEffect(() => {
-    if (!device) return
-    let q = supabase.from('events').select('*').eq('device_id', device.id).in('type', types.length ? types : ['-'])
+    if (!deviceId) return
+    let q = supabase.from('events').select('*').eq('device_id', deviceId).in('type', types.length ? types : ['-'])
     if (from) q = q.gte('ts', new Date(`${from}T00:00:00`).toISOString())
     if (to) q = q.lt('ts', new Date(new Date(`${to}T00:00:00`).getTime() + 86_400_000).toISOString())
     q.order('ts', { ascending: false })
@@ -31,18 +34,18 @@ export default function Events() {
           setEvents(data as BlackBoxEvent[])
         }
       })
-  }, [device, types, from, to])
+  }, [deviceId, types, from, to])
 
   // Realtime: add new events to the list as they arrive (the toast is global)
   useEffect(() => {
-    if (!device) return
+    if (!deviceId) return
     const ch = supabase
-      .channel(`events-list-${device.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events', filter: `device_id=eq.${device.id}` }, (p) => {
+      .channel(`events-list-${deviceId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events', filter: `device_id=eq.${deviceId}` }, (p) => {
         const ev = p.new as BlackBoxEvent
         setEvents((all) => (all && types.includes(ev.type) ? [ev, ...all.filter((e) => e.id !== ev.id)] : all))
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'events', filter: `device_id=eq.${device.id}` }, (p) => {
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'events', filter: `device_id=eq.${deviceId}` }, (p) => {
         const ev = p.new as BlackBoxEvent
         setEvents((all) => all?.map((e) => (e.id === ev.id ? ev : e)) ?? all)
       })
@@ -50,77 +53,90 @@ export default function Events() {
     return () => {
       supabase.removeChannel(ch)
     }
-  }, [device, types])
+  }, [deviceId, types])
 
   const toggle = (t: EventType) => setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]))
 
+  const unread = events?.filter((e) => !e.acknowledged).length ?? 0
+
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-500">Black box log</div>
+          <h1 className="text-3xl font-bold tracking-tight">Events</h1>
+        </div>
+        {events && (
+          <div className="flex gap-2 font-mono text-xs">
+            <span className="rounded-lg border border-ink-700 bg-ink-900 px-3 py-1.5">{events.length} total</span>
+            {unread > 0 && <span className="rounded-lg border border-bb/50 bg-bb/10 px-3 py-1.5 text-bb">{unread} new</span>}
+          </div>
+        )}
+      </div>
+
       <Card title="Filters">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-wrap gap-2">
             {TYPES.map((t) => (
-              <button
-                key={t}
-                onClick={() => toggle(t)}
-                aria-pressed={types.includes(t)}
-                className={`rounded-full border px-3 py-1 text-sm ${types.includes(t) ? 'border-slate-400 bg-slate-700' : 'border-slate-700 text-slate-500'}`}
-              >
-                {EVENT_TYPE[t].icon} {EVENT_TYPE[t].label}
-              </button>
+              <Chip key={t} active={types.includes(t)} onClick={() => toggle(t)} color={EVENT_TYPE[t].hex}>
+                <Icon name={EVENT_TYPE[t].icon} className="h-3.5 w-3.5" /> {EVENT_TYPE[t].label}
+              </Chip>
             ))}
           </div>
-          <label className="text-sm">
-            <span className="block text-slate-400">From</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded border border-slate-700 bg-slate-950 px-2 py-1" />
-          </label>
-          <label className="text-sm">
-            <span className="block text-slate-400">To</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded border border-slate-700 bg-slate-950 px-2 py-1" />
-          </label>
+          <div className="ml-auto flex gap-3">
+            <label className="text-xs">
+              <span className="mb-1 block font-semibold uppercase tracking-wider text-ink-400">From</span>
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputCls} />
+            </label>
+            <label className="text-xs">
+              <span className="mb-1 block font-semibold uppercase tracking-wider text-ink-400">To</span>
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={inputCls} />
+            </label>
+          </div>
         </div>
       </Card>
 
       {error && <ErrorBox>{error}</ErrorBox>}
       {!events && !error && <Spinner />}
-      {events && events.length === 0 && <Empty>No events match the filters.</Empty>}
+      {events && events.length === 0 && <Empty>No events match the filters</Empty>}
       {events && events.length > 0 && (
-        <Card title={`${events.length} events`}>
-          <div className="-mx-4 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead className="text-xs uppercase text-slate-400">
-                <tr>
-                  <th className="px-4 py-2">Time</th>
-                  <th className="px-2 py-2">Type</th>
-                  <th className="px-2 py-2 text-right">Peak</th>
-                  <th className="px-2 py-2 text-right">Δv</th>
-                  <th className="px-2 py-2 text-right">Duration</th>
-                  <th className="px-4 py-2 text-center">Ack</th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map((e) => (
-                  <tr
-                    key={e.id}
-                    onClick={() => navigate(`/events/${e.id}`)}
-                    className={`cursor-pointer border-t border-slate-800 hover:bg-slate-800/60 ${!e.acknowledged ? 'font-semibold' : 'text-slate-300'}`}
-                  >
-                    <td className="px-4 py-2">
-                      <Link to={`/events/${e.id}`} onClick={(ev) => ev.stopPropagation()}>{dateTime(e.ts)}</Link>
-                    </td>
-                    <td className={`px-2 py-2 ${EVENT_TYPE[e.type].text}`}>
-                      {EVENT_TYPE[e.type].icon} {EVENT_TYPE[e.type].label}
-                    </td>
-                    <td className="px-2 py-2 text-right font-mono">{g(e.peak_g100)} g</td>
-                    <td className="px-2 py-2 text-right font-mono">{(e.delta_v_cms / 100).toFixed(2)} m/s</td>
-                    <td className="px-2 py-2 text-right font-mono">{e.duration_ms} ms</td>
-                    <td className="px-4 py-2 text-center">{e.acknowledged ? '✓' : <span className="rounded bg-sky-800 px-1.5 text-xs">new</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <ul className="space-y-2">
+          {events.map((e, i) => {
+            const t = EVENT_TYPE[e.type]
+            return (
+              <li key={e.id} className="rise" style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
+                <button
+                  onClick={() => navigate(`/events/${e.id}`)}
+                  className="group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-ink-700 bg-ink-900/80 p-3 pl-5 text-left transition hover:border-ink-500 hover:bg-ink-850"
+                >
+                  <span className="absolute inset-y-0 left-0 w-1" style={{ background: t.hex }} />
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ background: `${t.hex}1f`, color: t.hex }}>
+                    <Icon name={t.icon} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className={`font-semibold ${t.text}`}>{t.label}</span>
+                      {!e.acknowledged && <span className="rounded-md bg-bb px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-ink-950">new</span>}
+                    </span>
+                    <span className="block truncate font-mono text-xs text-ink-400">
+                      {dateTime(e.ts)} · #{e.fpga_event_id}{e.notes ? ` · ${e.notes}` : ''}
+                    </span>
+                  </span>
+                  <span className="hidden gap-6 text-right font-mono sm:flex">
+                    <span><span className="block text-[9px] uppercase tracking-widest text-ink-500">Δv</span><span className="text-sm">{(e.delta_v_cms / 100).toFixed(2)}<span className="text-ink-500"> m/s</span></span></span>
+                    <span><span className="block text-[9px] uppercase tracking-widest text-ink-500">dur</span><span className="text-sm">{e.duration_ms}<span className="text-ink-500"> ms</span></span></span>
+                  </span>
+                  <span className="w-24 text-right font-mono">
+                    <span className="block text-[9px] uppercase tracking-widest text-ink-500">peak</span>
+                    <span className="text-xl font-bold" style={{ color: t.hex }}>{g(e.peak_g100)}</span>
+                    <span className="text-xs text-ink-500"> g</span>
+                  </span>
+                  <span className="text-ink-500 transition group-hover:translate-x-0.5 group-hover:text-ink-100">›</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </div>
   )

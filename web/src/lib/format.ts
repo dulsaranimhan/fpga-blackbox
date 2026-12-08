@@ -8,20 +8,20 @@ export const gs = (v: number | null | undefined) =>
 
 export const OFFLINE_AFTER_MS = 10_000
 
-export const STATUS: Record<DisplayStatus, { label: string; text: string; bg: string; ring: string; dot: string }> = {
-  N: { label: 'NORMAL', text: 'text-green-400', bg: 'bg-green-600', ring: 'ring-green-500', dot: 'bg-green-500' },
-  W: { label: 'WARNING', text: 'text-amber-400', bg: 'bg-amber-500', ring: 'ring-amber-400', dot: 'bg-amber-400' },
-  A: { label: 'ACCIDENT', text: 'text-red-400', bg: 'bg-red-600', ring: 'ring-red-500', dot: 'bg-red-500' },
-  S: { label: 'NO SENSOR', text: 'text-sky-400', bg: 'bg-sky-600', ring: 'ring-sky-500', dot: 'bg-sky-500' },
-  OFFLINE: { label: 'OFFLINE', text: 'text-slate-400', bg: 'bg-slate-600', ring: 'ring-slate-500', dot: 'bg-slate-500' },
-  UNKNOWN: { label: 'NO DATA', text: 'text-slate-400', bg: 'bg-slate-700', ring: 'ring-slate-600', dot: 'bg-slate-600' },
+export const STATUS: Record<DisplayStatus, { label: string; text: string; bg: string; ring: string; dot: string; hex: string }> = {
+  N: { label: 'NORMAL', text: 'text-ok', bg: 'bg-ok/15 text-ok', ring: 'ring-ok/50', dot: 'bg-ok', hex: '#3ddc97' },
+  W: { label: 'WARNING', text: 'text-warn', bg: 'bg-warn/15 text-warn', ring: 'ring-warn/60', dot: 'bg-warn', hex: '#ffb020' },
+  A: { label: 'ACCIDENT', text: 'text-crash', bg: 'bg-crash text-white', ring: 'ring-crash', dot: 'bg-crash', hex: '#ff3b3b' },
+  S: { label: 'NO SENSOR', text: 'text-nosensor', bg: 'bg-nosensor/15 text-nosensor', ring: 'ring-nosensor/50', dot: 'bg-nosensor', hex: '#38bdf8' },
+  OFFLINE: { label: 'OFFLINE', text: 'text-ink-400', bg: 'bg-ink-700 text-ink-300', ring: 'ring-ink-600', dot: 'bg-ink-500', hex: '#7d838d' },
+  UNKNOWN: { label: 'NO DATA', text: 'text-ink-400', bg: 'bg-ink-700 text-ink-300', ring: 'ring-ink-600', dot: 'bg-ink-500', hex: '#7d838d' },
 }
 
-export const EVENT_TYPE: Record<EventType, { label: string; icon: string; text: string }> = {
-  A: { label: 'Accident / impact', icon: '💥', text: 'text-red-400' },
-  W: { label: 'Harsh event', icon: '⚠️', text: 'text-amber-400' },
-  R: { label: 'Rollover', icon: '🔄', text: 'text-purple-400' },
-  F: { label: 'Free-fall', icon: '⬇️', text: 'text-sky-400' },
+export const EVENT_TYPE: Record<EventType, { label: string; icon: string; text: string; hex: string }> = {
+  A: { label: 'Accident / impact', icon: 'impact', text: 'text-crash', hex: '#ff3b3b' },
+  W: { label: 'Harsh event', icon: 'warn', text: 'text-warn', hex: '#ffb020' },
+  R: { label: 'Rollover', icon: 'rollover', text: 'text-violet-400', hex: '#a78bfa' },
+  F: { label: 'Free-fall', icon: 'fall', text: 'text-nosensor', hex: '#38bdf8' },
 }
 
 export const COMMAND_LABEL: Record<CommandType, string> = {

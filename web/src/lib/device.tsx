@@ -134,7 +134,7 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events', filter: `device_id=eq.${deviceId}` }, (p) => {
         const ev = p.new as BlackBoxEvent
         toastRef.current({
-          text: `${EVENT_TYPE[ev.type]?.icon ?? ''} New event: ${EVENT_TYPE[ev.type]?.label ?? ev.type}, peak ${g(ev.peak_g100)} g`,
+          text: `New event: ${EVENT_TYPE[ev.type]?.label ?? ev.type}, peak ${g(ev.peak_g100)} g`,
           tone: ev.type === 'A' ? 'danger' : 'info',
           link: `/events/${ev.id}`,
         })

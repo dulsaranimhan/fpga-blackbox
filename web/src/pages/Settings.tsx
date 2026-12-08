@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useDevice } from '../lib/device'
 import { dateTime, errorText } from '../lib/format'
-import { Button, Card, Empty, ErrorBox, Spinner } from '../components/ui'
+import { Button, Card, Empty, ErrorBox, Spinner, inputCls } from '../components/ui'
 import { CommandProgress } from '../components/CommandStatus'
 
 // Limits come from the database CHECK constraints (001_schema.sql)
@@ -21,28 +21,33 @@ interface Form {
 }
 
 function GInput({ label, value, min, max, onChange, color }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; color: string }) {
+  const pct = ((value - min) / (max - min)) * 100
   return (
-    <div>
+    <div className="rounded-xl border border-ink-700 bg-ink-900/70 p-4">
       <div className="flex items-center justify-between">
-        <label className="text-sm font-semibold" htmlFor={label}>{label}</label>
-        <div className="flex items-center gap-1">
+        <label className="flex items-center gap-2 text-sm font-semibold" htmlFor={label}>
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
+          {label}
+        </label>
+        <div className="flex items-baseline gap-1">
           <input
             type="number" step={0.05} min={min / 100} max={max / 100}
             value={(value / 100).toFixed(2)}
             onChange={(e) => onChange(Math.round(Number(e.target.value) * 100))}
-            className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono"
+            className="w-24 rounded-lg border border-ink-600 bg-ink-950 px-2 py-1 text-right font-mono text-xl font-bold outline-none focus:border-bb"
+            style={{ color }}
             aria-label={`${label} in g`}
           />
-          <span className="text-sm text-slate-400">g</span>
+          <span className="text-sm text-ink-400">g</span>
         </div>
       </div>
       <input
         id={label} type="range" min={min} max={max} step={5} value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 w-full"
-        style={{ accentColor: color }}
+        className="mt-4 h-2 w-full cursor-pointer appearance-none rounded-full"
+        style={{ accentColor: color, background: `linear-gradient(90deg, ${color} ${pct}%, #22262d ${pct}%)` }}
       />
-      <div className="flex justify-between text-xs text-slate-500">
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-ink-500">
         <span>{(min / 100).toFixed(2)} g</span>
         <span>{(max / 100).toFixed(2)} g</span>
       </div>
@@ -52,12 +57,13 @@ function GInput({ label, value, min, max, onChange, color }: { label: string; va
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 py-2">
+    <label className="flex cursor-pointer items-center justify-between gap-3 border-b border-ink-700/60 py-3 last:border-0">
       <span>
         <span className="block text-sm font-semibold">{label}</span>
-        <span className="block text-xs text-slate-400">{hint}</span>
+        <span className="block font-mono text-[11px] text-ink-400">{hint}</span>
       </span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-6 w-6 accent-sky-500" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span className="relative h-7 w-12 shrink-0 rounded-full border border-ink-600 bg-ink-800 transition peer-checked:border-bb peer-checked:bg-bb/25 peer-focus-visible:ring-2 peer-focus-visible:ring-bb/50 after:absolute after:left-1 after:top-1 after:h-4.5 after:w-4.5 after:rounded-full after:bg-ink-400 after:transition-all peer-checked:after:left-6 peer-checked:after:bg-bb" />
     </label>
   )
 }
@@ -125,12 +131,16 @@ export default function Settings() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-ink-500">Sent to the FPGA</div>
+        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+      </div>
       <Card title="Detection thresholds">
-        <div className="space-y-6">
-          <GInput label="Warning (harsh event)" value={form.warn} min={WARN.min} max={WARN.max} onChange={(v) => set({ warn: v })} color="#f59e0b" />
-          <GInput label="Accident" value={form.acc} min={ACC.min} max={ACC.max} onChange={(v) => set({ acc: v })} color="#dc2626" />
+        <div className="space-y-3">
+          <GInput label="Warning (harsh event)" value={form.warn} min={WARN.min} max={WARN.max} onChange={(v) => set({ warn: v })} color="#ffb020" />
+          <GInput label="Accident" value={form.acc} min={ACC.min} max={ACC.max} onChange={(v) => set({ acc: v })} color="#ff3b3b" />
         </div>
-        <p className="mt-4 text-xs text-slate-400">
+        <p className="mt-4 font-mono text-[11px] text-ink-400">
           The FPGA compares force = √(ax² + ay² + az²) with these values in hardware. The web only stores them and sends them to the device.
         </p>
       </Card>
@@ -139,18 +149,18 @@ export default function Settings() {
         <Toggle label="Buzzer" hint="Warning beep and accident alarm" checked={form.buzzer} onChange={(v) => set({ buzzer: v })} />
         <Toggle label="Rollover detection" hint="|az| < 0.5 g and |ax| or |ay| > 0.8 g for > 1 s" checked={form.rollover} onChange={(v) => set({ rollover: v })} />
         <Toggle label="Free-fall detection" hint="force < 0.30 g for > 100 ms" checked={form.freefall} onChange={(v) => set({ freefall: v })} />
-        <div className="py-2">
+        <div className="pt-3">
           <label className="flex items-center justify-between gap-3">
             <span>
               <span className="block text-sm font-semibold">Telemetry rate divider</span>
-              <span className="block text-xs text-slate-400">
+              <span className="block font-mono text-[11px] text-ink-400">
                 FPGA sends every {form.div}th sample ≈ {(FPGA_SAMPLE_HZ / Math.max(1, form.div)).toFixed(1)} lines/s to the ESP32 (cloud stays 1 row/s)
               </span>
             </span>
             <input
               type="number" min={DIV.min} max={DIV.max} value={form.div}
               onChange={(e) => set({ div: Math.round(Number(e.target.value)) })}
-              className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono"
+              className={`${inputCls} w-20 text-right`}
             />
           </label>
         </div>
@@ -163,15 +173,15 @@ export default function Settings() {
           <Button tone="primary" onClick={save} disabled={busy || !!invalid || !changed}>
             {busy ? 'Saving…' : 'Save'}
           </Button>
-          {changed && !invalid && <span className="text-sm text-amber-300">Unsaved changes</span>}
+          {changed && !invalid && <span className="text-sm text-warn">Unsaved changes</span>}
           {!changed && (
-            <span className={`text-sm font-semibold ${applied ? 'text-green-400' : failed ? 'text-red-400' : 'text-amber-300'}`} aria-live="polite">
+            <span className={`text-sm font-semibold ${applied ? 'text-ok' : failed ? 'text-crash' : 'text-warn'}`} aria-live="polite">
               {applied ? 'Applied on device ✓' : failed ? 'Device did not apply the settings ✗' : 'Waiting for device…'}
             </span>
           )}
         </div>
         <CommandProgress cmd={cmd} />
-        <div className="mt-3 text-xs text-slate-400">
+        <div className="mt-3 font-mono text-[11px] text-ink-500">
           Saved {dateTime(config.updated_at)} · applied {dateTime(config.applied_at)}
         </div>
       </Card>
