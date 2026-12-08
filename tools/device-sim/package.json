@@ -1,0 +1,13 @@
+{
+  "name": "device-sim",
+  "private": true,
+  "type": "module",
+  "description": "Simulates the ESP32-C3 + FPGA black box using only device-api",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node sim.mjs",
+    "crash": "node sim.mjs --crash-every 60",
+    "offline": "node sim.mjs --offline 30",
+    "nosensor": "node sim.mjs --sensor-missing"
+  }
+}
