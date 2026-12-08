@@ -1,0 +1,8 @@
+{
+  "name": "create-device",
+  "private": true,
+  "type": "module",
+  "description": "Register a new FPGA Black Box device and print its id + key",
+  "engines": { "node": ">=20.12" },
+  "scripts": { "start": "node create-device.mjs" }
+}
